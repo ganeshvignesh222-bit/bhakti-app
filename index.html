@@ -1,0 +1,92 @@
+<!doctype html><html lang="te"><head><meta charset="utf-8">
+<title>భక్తి – భక్తి గ్రంథాలయం</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a1f2b"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:"NotoTelugu";src:url(fonts/NotoSansTelugu.woff2) format("woff2");font-display:swap}
+:root{--bg:#fffaf0;--ink:#2a1a14;--maroon:#7a1f2b;--gold:#f2b632;--card:#fff;--line:#e9d9b8;--soft:#fbf0d3;--fs:22px}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1412;--ink:#f6eadb;--card:#2a1d19;--line:#5a4130;--soft:#3a2a20;--maroon:#e9a0a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.7 NotoTelugu,"Noto Sans Telugu","Nirmala UI",Gautami,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:#7a1f2b;color:#fff3c4;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:1.15em;margin:0;flex:1}
+button{font:inherit;cursor:pointer}
+.ic{background:#fff3c4;color:#7a1f2b;border:0;border-radius:10px;min-width:46px;min-height:46px;font-weight:700}
+main{max-width:720px;margin:0 auto;padding:14px 14px 80px}
+input[type=search]{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.tab{white-space:nowrap;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 16px;min-height:46px}
+.tab[aria-pressed=true]{background:var(--maroon);border-color:var(--maroon);color:#fff}
+@media(prefers-color-scheme:dark){.tab[aria-pressed=true]{color:#1d1412}}
+.item{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-left:8px solid var(--gold);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.item small{display:block;opacity:.75;font-size:.7em}
+.verse{white-space:pre-line;background:var(--soft);border-radius:12px;padding:14px;font-size:1.15em;line-height:1.9}
+h2{margin:.4em 0;color:var(--maroon)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.btn{background:var(--maroon);color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:50px}
+@media(prefers-color-scheme:dark){.btn{color:#1d1412}}
+.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}
+.src{opacity:.8;font-size:.75em}
+.msg{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:.75em;margin:8px 0}
+#off{font-size:.7em;background:#fff3c4;color:#7a1f2b;border-radius:999px;padding:2px 10px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media print{header,.row,.tabs,input,#off,.msg{display:none!important}body{background:#fff;color:#000;font-size:16pt}.verse{background:#fff;border:1px solid #999}}
+</style></head><body>
+<header><button class="ic" id="back" hidden aria-label="వెనుకకు">←</button><h1>🪔 భక్తి గ్రంథాలయం</h1><span id="off"></span>
+<button class="ic" id="sm" aria-label="అక్షరాలు చిన్నవి">అ-</button><button class="ic" id="bg" aria-label="అక్షరాలు పెద్దవి">అ+</button></header>
+<main id="app"></main>
+<script src="content.js"></script>
+<script>
+const $=s=>document.querySelector(s),app=$("#app");
+let cat="all",q="",cur=null,fav=[],fs=22,speaking=false,deferred=null;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+fav=store.get("fav",[]);fs=store.get("fs",22);
+const setFs=n=>{fs=Math.max(16,Math.min(36,n));document.documentElement.style.setProperty("--fs",fs+"px");store.set("fs",fs)};setFs(fs);
+$("#sm").onclick=()=>setFs(fs-3);$("#bg").onclick=()=>setFs(fs+3);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const catName=k=>(CATS.find(c=>c.k===k)||{}).n;
+function match(it){
+ if(cat==="fav"&&!fav.includes(it.id))return false;
+ if(cat!=="all"&&cat!=="fav"&&it.cat!==cat)return false;
+ const hay=(it.title+" "+it.text+" "+it.meaning+" "+it.source).toLowerCase();
+ return q.toLowerCase().split(/\s+/).filter(Boolean).every(t=>hay.includes(t));
+}
+function home(){
+ cur=null;$("#back").hidden=true;
+ const list=LIB.filter(match);
+ app.innerHTML=`<input type="search" id="q" placeholder="వెతకండి… (ఉదా: భక్తి, సూర్యుడు)" value="${esc(q)}" aria-label="వెతకండి">
+ <div class="tabs" role="group">${CATS.map(c=>`<button class="tab" data-k="${c.k}" aria-pressed="${c.k===cat}">${c.n}</button>`).join("")}</div>
+ <div id="deferBox"></div>
+ <div id="list">${list.length?list.map(it=>`<button class="item" data-id="${it.id}">${fav.includes(it.id)?"★ ":""}${esc(it.title)}<small>${catName(it.cat)} · ${esc(it.source)}</small></button>`).join(""):'<p class="msg">ఏమీ దొరకలేదు. వేరే పదంతో వెతకండి.</p>'}</div>`;
+ const qi=$("#q");qi.oninput=e=>{q=e.target.value;const p=qi.selectionStart;home();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
+ app.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{cat=b.dataset.k;home()});
+ app.querySelectorAll(".item").forEach(b=>b.onclick=()=>open(b.dataset.id));
+ if(deferred)$("#deferBox").innerHTML='<button class="btn" id="inst">📲 ఫోన్‌లో ఇన్‌స్టాల్ చేయండి</button>',$("#inst").onclick=async()=>{deferred.prompt();await deferred.userChoice;deferred=null;home()};
+}
+function open(id){
+ cur=LIB.find(x=>x.id===id);$("#back").hidden=false;scrollTo(0,0);
+ const f=fav.includes(id);
+ app.innerHTML=`<h2>${esc(cur.title)}</h2><div class="verse">${esc(cur.text)}</div>
+ <h3>అర్థం</h3><p>${esc(cur.meaning)}</p><p class="src">మూలం: ${esc(cur.source)}</p>
+ <div class="row"><button class="btn" id="say">🔊 వినండి</button><button class="btn alt" id="fv">${f?"★ ఇష్టమైనది":"☆ ఇష్టమైనదిగా చేయండి"}</button><button class="btn alt" id="pdf">📄 PDF / ముద్రణ</button></div>
+ <div id="note"></div>`;
+ $("#say").onclick=say;
+ $("#fv").onclick=()=>{fav=f?fav.filter(x=>x!==id):[...fav,id];store.set("fav",fav);open(id)};
+ $("#pdf").onclick=()=>{document.title=cur.title;print()};
+}
+function say(){
+ const n=$("#note"),s=window.speechSynthesis;
+ if(!s){n.innerHTML='<p class="msg">ఈ ఫోన్‌లో చదివే సౌకర్యం లేదు.</p>';return}
+ if(speaking){s.cancel();speaking=false;$("#say").textContent="🔊 వినండి";return}
+ const u=new SpeechSynthesisUtterance(cur.text.replace(/\n/g,", ")+". "+cur.meaning);u.lang="te-IN";u.rate=.85;
+ const hasTe=s.getVoices().some(v=>v.lang&&v.lang.toLowerCase().startsWith("te"));
+ if(s.getVoices().length&&!hasTe)n.innerHTML='<p class="msg">తెలుగు వాయిస్ ఇన్‌స్టాల్ కాలేదు. ఫోన్ సెట్టింగ్స్ → భాష → టెక్స్ట్-టు-స్పీచ్ లో తెలుగు డౌన్‌లోడ్ చేయండి.</p>';
+ u.onend=u.onerror=()=>{speaking=false;const b=$("#say");if(b)b.textContent="🔊 వినండి"};
+ speaking=true;$("#say").textContent="⏹ ఆపండి";s.speak(u);
+}
+$("#back").onclick=()=>{speechSynthesis&&speechSynthesis.cancel();speaking=false;home()};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(!cur)home()});
+const st=()=>$("#off").textContent=navigator.onLine?"":"ఆఫ్‌లైన్";addEventListener("online",st);addEventListener("offline",st);st();
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+home();
+</script></body></html>
