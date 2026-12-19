@@ -1,4 +1,4 @@
-const V='bhakti-v1';
+const V='bhakti-v2';
 const FILES=['./','./index.html','./content.js','./manifest.json','./icon.svg'];
 const OPTIONAL=['./fonts/NotoSansTelugu.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await c.addAll(FILES);for(const f of OPTIONAL){try{await c.add(f)}catch(_){}}}).then(()=>self.skipWaiting()))});
